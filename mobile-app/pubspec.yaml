@@ -33,14 +33,14 @@ dependencies:
 
   # UI & Icons
   cupertino_icons: ^1.0.8
-
-  # MQTT Client
-  mqtt_client: ^10.2.1
-  # State Management (untuk nanti)
-  provider: ^6.1.1
-
-  # 🆕 SVG Support
   flutter_svg: ^2.0.10
+
+  # Networking & Formatting
+  http: ^1.2.2
+  intl: ^0.20.2
+
+  # Charts
+  fl_chart: ^0.70.2
 
 dev_dependencies:
   flutter_test:
