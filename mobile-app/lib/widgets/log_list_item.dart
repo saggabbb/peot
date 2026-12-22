@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-/// Menampilkan gambar log (annotated / raw) dengan fallback visual yang rapi
-/// ketika gambar tidak tersedia atau perangkat sedang offline.
+/// Menampilkan gambar log (annotated / raw) dengan fallback dark obsidian rapi saat offline.
 class LogPreviewImage extends StatelessWidget {
   const LogPreviewImage({
     super.key,
@@ -14,7 +13,7 @@ class LogPreviewImage extends StatelessWidget {
     this.isAnnotated = true,
     this.width,
     this.height,
-    this.borderRadius = 12,
+    this.borderRadius = 14,
     this.fit = BoxFit.cover,
   });
 
@@ -47,7 +46,7 @@ class LogPreviewImage extends StatelessWidget {
                 loadingBuilder: (context, child, loadingProgress) {
                   if (loadingProgress == null) return child;
                   return Container(
-                    color: accentColor.withValues(alpha: 0.08),
+                    color: const Color(0xFF111311),
                     alignment: Alignment.center,
                     child: SizedBox(
                       width: 22,
@@ -76,12 +75,12 @@ class LogPreviewImage extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: <Color>[
-            accentColor.withValues(alpha: 0.16),
-            accentColor.withValues(alpha: 0.06),
+            accentColor.withValues(alpha: 0.2),
+            const Color(0xFF111311),
           ],
         ),
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.28),
+          color: accentColor.withValues(alpha: 0.35),
         ),
         borderRadius: BorderRadius.circular(borderRadius),
       ),
@@ -95,7 +94,7 @@ class LogPreviewImage extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: accentColor.withValues(alpha: 0.5),
+                      color: accentColor.withValues(alpha: 0.55),
                       width: isCompact ? 1.5 : 2,
                     ),
                     borderRadius: BorderRadius.circular(8),
@@ -111,7 +110,7 @@ class LogPreviewImage extends StatelessWidget {
                 Icon(
                   icon,
                   color: accentColor,
-                  size: isCompact ? 26 : 44,
+                  size: isCompact ? 24 : 44,
                 ),
                 if (!isCompact) ...<Widget>[
                   const SizedBox(height: 10),
@@ -129,21 +128,24 @@ class LogPreviewImage extends StatelessWidget {
                     Text(
                       fallbackSubtitle!,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade700,
+                        color: Color(0xFF9BA298),
                       ),
                     ),
                   ],
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
+                      color: const Color(0xFF1A1D19),
                       borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: accentColor.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Text(
                       isAnnotated
@@ -166,7 +168,7 @@ class LogPreviewImage extends StatelessWidget {
   }
 }
 
-/// Item daftar reusable untuk Growth Log & Disease Log.
+/// Item daftar dark obsidian untuk Growth Log & Disease Log.
 class LogListItem extends StatelessWidget {
   const LogListItem({
     super.key,
@@ -193,138 +195,148 @@ class LogListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final confidencePct = (confidence * 100).clamp(0.0, 100.0);
     final formattedTime = DateFormat('dd MMM yyyy, HH:mm').format(timestamp);
 
-    return Card(
-      elevation: 0,
-      color: Colors.white,
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF191B18), Color(0xFF141614)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cs.outlineVariant),
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: <Widget>[
-              LogPreviewImage(
-                imageUrl: thumbnailUrl,
-                fallbackTitle: title,
-                accentColor: badgeColor,
-                icon: icon,
-                width: 78,
-                height: 78,
-                borderRadius: 12,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: badgeColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        badgeText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: badgeColor,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: <Widget>[
+                LogPreviewImage(
+                  imageUrl: thumbnailUrl,
+                  fallbackTitle: title,
+                  accentColor: badgeColor,
+                  icon: icon,
+                  width: 76,
+                  height: 76,
+                  borderRadius: 13,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A2421),
-                      ),
-                    ),
-                    if (subtitle != null) ...<Widget>[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
+                        decoration: BoxDecoration(
+                          color: badgeColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: LinearProgressIndicator(
-                              value: confidence.clamp(0.0, 1.0),
-                              minHeight: 6,
-                              backgroundColor: Colors.grey.shade200,
-                              valueColor:
-                                  AlwaysStoppedAnimation<Color>(badgeColor),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${confidencePct.toStringAsFixed(1)}%',
+                        child: Text(
+                          badgeText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: badgeColor,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.schedule_rounded,
-                          size: 13,
-                          color: Colors.grey.shade500,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            formattedTime,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey.shade600,
-                            ),
+                      ),
+                      if (subtitle != null) ...<Widget>[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: cs.onSurfaceVariant,
                           ),
                         ),
                       ],
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: confidence.clamp(0.0, 1.0),
+                                minHeight: 5,
+                                backgroundColor: const Color(0xFF282C27),
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(badgeColor),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${confidencePct.toStringAsFixed(1)}%',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: badgeColor,
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 12,
+                            color: cs.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              formattedTime,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Colors.grey.shade400,
-              ),
-            ],
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: cs.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ),

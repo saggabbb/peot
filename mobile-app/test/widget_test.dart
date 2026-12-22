@@ -160,31 +160,37 @@ void main() {
   });
 
   group('UI Navigation & 4 Module Screens', () {
-    testWidgets('Renders all 4 tabs cleanly without auth screen',
+    testWidgets('Renders dark Kalo-styled 4 tabs cleanly without auth screen',
         (WidgetTester tester) async {
       await tester.pumpWidget(const TumbuhkanApp());
       await tester.pumpAndSettle();
 
-      // Tab 1: Dashboard Sensor
-      expect(find.text('Sensor Hidroponik'), findsOneWidget);
-      expect(find.text('pH Larutan'), findsOneWidget);
-      expect(find.text('TDS Nutrisi'), findsOneWidget);
+      // Verifikasi tema dark obsidian aktif
+      final materialApp =
+          tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(materialApp.themeMode, ThemeMode.dark);
 
-      // Scroll ke bagian grafik & ganti periode ke Minggu
+      // Tab 1: Dashboard Sensor (header, period capsule, chart, KPI cards)
+      expect(find.text('Sensor Hidroponik'), findsOneWidget);
+      expect(find.text('Minggu'), findsOneWidget);
+      expect(find.textContaining('Grafik Tren Sensor'), findsOneWidget);
+
+      // Ganti periode ke Minggu & toggle ke Line chart
+      await tester.tap(find.text('Minggu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.show_chart_rounded));
+      await tester.pumpAndSettle();
+
+      // Scroll ke kartu pH & TDS serta Parameter Lainnya
       final dashboardScrollable = find.byType(Scrollable).first;
       await tester.scrollUntilVisible(
-        find.text('Grafik Tren Sensor'),
+        find.text('Parameter Lainnya'),
         250,
         scrollable: dashboardScrollable,
       );
-      expect(find.text('Grafik Tren Sensor'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Minggu'),
-        200,
-        scrollable: dashboardScrollable,
-      );
-      await tester.tap(find.text('Minggu'));
-      await tester.pumpAndSettle();
+      expect(find.text('pH Larutan'), findsWidgets);
+      expect(find.text('TDS Nutrisi'), findsWidgets);
+      expect(find.text('Suhu Air'), findsWidgets);
 
       // Tab 2: Kontrol Aktuator
       await tester.tap(find.text('Kontrol'));

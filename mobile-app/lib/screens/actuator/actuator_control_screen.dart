@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/actuator_status.dart';
-import '../../services/api_config.dart';
 import '../../services/actuator_service.dart';
+import '../../services/api_config.dart';
 import '../../widgets/relay_toggle.dart';
 
 class ActuatorControlScreen extends StatefulWidget {
@@ -114,7 +114,7 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
         _history = history;
         _isFanBusy = false;
       });
-      _showFeedback('Kipas (FAN) diubah ke ${turnOn ? 'ON' : 'OFF'}.');
+      _showFeedback('Exhaust Fan diubah ke ${turnOn ? 'ON' : 'OFF'}.');
     } catch (e) {
       if (!mounted) return;
       setState(() => _isFanBusy = false);
@@ -181,19 +181,21 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
   }
 
   void _showFeedback(String message, {bool isError = false}) {
+    final cs = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: isError ? Colors.red.shade700 : null,
+        backgroundColor: isError ? cs.error : cs.surfaceContainerHigh,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(child: CircularProgressIndicator(color: cs.primary));
     }
 
     if (_errorMessage != null && _history.isEmpty) {
@@ -203,21 +205,29 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade400),
+              Icon(Icons.cloud_off_rounded, size: 52, color: cs.onSurfaceVariant),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Gagal Memuat Status Aktuator',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _loadData,
+                style: FilledButton.styleFrom(
+                  backgroundColor: cs.primary,
+                  foregroundColor: cs.onPrimary,
+                ),
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Coba Lagi'),
               ),
@@ -228,23 +238,61 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
     }
 
     return RefreshIndicator(
+      color: cs.primary,
+      backgroundColor: cs.surfaceContainer,
       onRefresh: _loadData,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
         children: <Widget>[
-          _buildLiveStatusOverview(),
-          const SizedBox(height: 18),
+          // Heading bergaya Kalo
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Kontrol Aktuator',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Atur relay LED, kipas, dan pompa dosing.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: _loadData,
+                tooltip: 'Muat ulang',
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          _buildLiveStatusOverview(cs),
+          const SizedBox(height: 20),
+
           const _SectionHeader(
             title: 'Kontrol Relay (ON / OFF)',
-            subtitle: 'Toggle cepat untuk lampu tumbuh dan sirkulasi udara',
+            subtitle: 'Toggle cepat lampu tumbuh dan sirkulasi udara',
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           RelayToggleCard(
             title: 'LED Grow Light',
             subtitle: 'Pencahayaan buatan tanaman hidroponik',
-            icon: Icons.lightbulb_rounded,
+            icon: Icons.lightbulb_outline_rounded,
             isOn: _status.isLedOn,
-            activeColor: const Color(0xFFF57C00),
+            activeColor: cs.secondary,
             isBusy: _isLedBusy,
             onChanged: _handleToggleLed,
           ),
@@ -254,22 +302,23 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
             subtitle: 'Sirkulasi udara & pendinginan greenhouse',
             icon: Icons.air_rounded,
             isOn: _status.isFanOn,
-            activeColor: const Color(0xFF00897B),
+            activeColor: cs.primary,
             isBusy: _isFanBusy,
             onChanged: _handleToggleFan,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
+
           const _SectionHeader(
             title: 'Kontrol Pompa (Berbasis Durasi)',
-            subtitle: 'Atur durasi dalam detik (otomatis dikonversi ke ms)',
+            subtitle: 'Atur durasi detik (otomatis dikonversi ke ms saat kirim)',
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           PumpControlCard(
             title: ActuatorPumpType.phUp.label,
             subtitle: ActuatorPumpType.phUp.description,
             apiName: ActuatorPumpType.phUp.apiName,
             icon: Icons.arrow_upward_rounded,
-            accentColor: const Color(0xFF00897B),
+            accentColor: cs.primary,
             isActive: _status.isPumpActive(ActuatorPumpType.phUp),
             isBusy: _busyPumps.contains(ActuatorPumpType.phUp),
             remainingSeconds: _pumpRemainingSeconds[ActuatorPumpType.phUp],
@@ -281,8 +330,8 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
             title: ActuatorPumpType.abMix.label,
             subtitle: ActuatorPumpType.abMix.description,
             apiName: ActuatorPumpType.abMix.apiName,
-            icon: Icons.science_rounded,
-            accentColor: const Color(0xFF2E7D32),
+            icon: Icons.science_outlined,
+            accentColor: cs.primary,
             isActive: _status.isPumpActive(ActuatorPumpType.abMix),
             isBusy: _busyPumps.contains(ActuatorPumpType.abMix),
             remainingSeconds: _pumpRemainingSeconds[ActuatorPumpType.abMix],
@@ -295,7 +344,7 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
             subtitle: ActuatorPumpType.phDown.description,
             apiName: ActuatorPumpType.phDown.apiName,
             icon: Icons.arrow_downward_rounded,
-            accentColor: const Color(0xFFEF6C00),
+            accentColor: cs.secondary,
             isActive: _status.isPumpActive(ActuatorPumpType.phDown),
             isBusy: _busyPumps.contains(ActuatorPumpType.phDown),
             remainingSeconds: _pumpRemainingSeconds[ActuatorPumpType.phDown],
@@ -307,137 +356,135 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
             title: ActuatorPumpType.pump.label,
             subtitle: ActuatorPumpType.pump.description,
             apiName: ActuatorPumpType.pump.apiName,
-            icon: Icons.water_rounded,
-            accentColor: const Color(0xFF1976D2),
+            icon: Icons.water_outlined,
+            accentColor: cs.secondary,
             isActive: _status.isPumpActive(ActuatorPumpType.pump),
             isBusy: _busyPumps.contains(ActuatorPumpType.pump),
             remainingSeconds: _pumpRemainingSeconds[ActuatorPumpType.pump],
             initialSeconds: 15,
             onRun: (ms) => _handleRunPump(ActuatorPumpType.pump, ms),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
+
           const _SectionHeader(
             title: 'Riwayat Status Relay',
-            subtitle: 'Log perubahan status aktuator terakhir dari backend',
+            subtitle: 'Log perubahan status aktuator terakhir',
           ),
-          const SizedBox(height: 8),
-          _buildHistoryCard(),
+          const SizedBox(height: 10),
+          _buildHistoryCard(cs),
         ],
       ),
     );
   }
 
-  Widget _buildLiveStatusOverview() {
+  Widget _buildLiveStatusOverview(ColorScheme cs) {
     final updatedStr = _status.timestamp != null
         ? DateFormat('dd MMM, HH:mm:ss').format(_status.timestamp!)
         : 'Real-time';
 
-    return Card(
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF191B18), Color(0xFF141614)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cs.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.tune_rounded,
-                  size: 20,
-                  color: Color(0xFF2E7D32),
-                ),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Status Terkini Semua Relay',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1A2421),
-                    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.power_settings_new_rounded, size: 18, color: cs.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Status Terkini Relay',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface,
                   ),
                 ),
-                Text(
-                  updatedStr,
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                _StatusPill(
-                  label: 'LED: ${_status.isLedOn ? 'ON' : 'OFF'}',
-                  isActive: _status.isLedOn,
-                  activeColor: const Color(0xFFF57C00),
-                ),
-                _StatusPill(
-                  label: 'FAN: ${_status.isFanOn ? 'ON' : 'OFF'}',
-                  isActive: _status.isFanOn,
-                  activeColor: const Color(0xFF00897B),
-                ),
-                _StatusPill(
-                  label: 'PH_UP: ${_status.phUp == true ? 'AKTIF' : 'OFF'}',
-                  isActive: _status.phUp == true,
-                  activeColor: const Color(0xFF00897B),
-                ),
-                _StatusPill(
-                  label: 'AB_MIX: ${_status.abMix == true ? 'AKTIF' : 'OFF'}',
-                  isActive: _status.abMix == true,
-                  activeColor: const Color(0xFF2E7D32),
-                ),
-                _StatusPill(
-                  label: 'PH_DOWN: ${_status.phDown == true ? 'AKTIF' : 'OFF'}',
-                  isActive: _status.phDown == true,
-                  activeColor: const Color(0xFFEF6C00),
-                ),
-                _StatusPill(
-                  label: 'PUMP: ${_status.pump == true ? 'AKTIF' : 'OFF'}',
-                  isActive: _status.pump == true,
-                  activeColor: const Color(0xFF1976D2),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              Text(
+                updatedStr,
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _StatusPill(
+                label: 'LED: ${_status.isLedOn ? 'ON' : 'OFF'}',
+                isActive: _status.isLedOn,
+                activeColor: cs.secondary,
+              ),
+              _StatusPill(
+                label: 'FAN: ${_status.isFanOn ? 'ON' : 'OFF'}',
+                isActive: _status.isFanOn,
+                activeColor: cs.primary,
+              ),
+              _StatusPill(
+                label: 'PH_UP: ${_status.phUp == true ? 'AKTIF' : 'OFF'}',
+                isActive: _status.phUp == true,
+                activeColor: cs.primary,
+              ),
+              _StatusPill(
+                label: 'AB_MIX: ${_status.abMix == true ? 'AKTIF' : 'OFF'}',
+                isActive: _status.abMix == true,
+                activeColor: cs.primary,
+              ),
+              _StatusPill(
+                label: 'PH_DOWN: ${_status.phDown == true ? 'AKTIF' : 'OFF'}',
+                isActive: _status.phDown == true,
+                activeColor: cs.secondary,
+              ),
+              _StatusPill(
+                label: 'PUMP: ${_status.pump == true ? 'AKTIF' : 'OFF'}',
+                isActive: _status.pump == true,
+                activeColor: cs.secondary,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildHistoryCard() {
+  Widget _buildHistoryCard(ColorScheme cs) {
     if (_history.isEmpty) {
-      return Card(
-        elevation: 0,
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.grey.shade200),
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainer,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: cs.outlineVariant),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Center(
-            child: Text(
-              'Belum ada riwayat kontrol aktuator.',
-              style: TextStyle(color: Colors.grey.shade600),
-            ),
+        child: Center(
+          child: Text(
+            'Belum ada riwayat kontrol aktuator.',
+            style: TextStyle(color: cs.onSurfaceVariant),
           ),
         ),
       );
     }
 
-    return Card(
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF191B18), Color(0xFF141614)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: ListView.separated(
         shrinkWrap: true,
@@ -445,7 +492,7 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
         itemCount: _history.length,
         separatorBuilder: (context, index) => Divider(
           height: 1,
-          color: Colors.grey.shade200,
+          color: cs.outlineVariant,
         ),
         itemBuilder: (_, index) {
           final item = _history[index];
@@ -461,29 +508,35 @@ class _ActuatorControlScreenState extends State<ActuatorControlScreen> {
 
           return ListTile(
             dense: true,
-            leading: CircleAvatar(
-              radius: 16,
-              backgroundColor: const Color(0xFF2E7D32).withValues(alpha: 0.1),
+            leading: Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cs.primary.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
               child: Text(
                 '#${item.id ?? index + 1}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF2E7D32),
+                  color: cs.primary,
                 ),
               ),
             ),
             title: Text(
               'LED ${item.led ?? '-'} • FAN ${item.fan ?? '-'}'
               '${activePumps.isNotEmpty ? ' • ${activePumps.join(', ')}' : ''}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
+                color: cs.onSurface,
               ),
             ),
             subtitle: Text(
               ts,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
             ),
           );
         },
@@ -500,21 +553,15 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF1A2421),
-          ),
-        ),
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 2),
         Text(
           subtitle,
-          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
         ),
       ],
     );
@@ -534,14 +581,15 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isActive ? activeColor : Colors.grey.shade600;
+    final cs = Theme.of(context).colorScheme;
+    final color = isActive ? activeColor : cs.onSurfaceVariant;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isActive ? color.withValues(alpha: 0.12) : Colors.grey.shade100,
+        color: isActive ? color.withValues(alpha: 0.14) : const Color(0xFF101210),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isActive ? color.withValues(alpha: 0.35) : Colors.grey.shade300,
+          color: isActive ? color.withValues(alpha: 0.42) : cs.outlineVariant,
         ),
       ),
       child: Row(
@@ -552,7 +600,7 @@ class _StatusPill extends StatelessWidget {
             height: 7,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isActive ? color : Colors.grey.shade400,
+              color: isActive ? color : const Color(0xFF4F554E),
             ),
           ),
           const SizedBox(width: 6),

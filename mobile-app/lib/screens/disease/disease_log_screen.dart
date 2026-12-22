@@ -5,7 +5,7 @@ import '../../models/disease_log.dart';
 import '../../services/disease_service.dart';
 import '../../widgets/log_list_item.dart';
 
-/// Read-only riwayat deteksi penyakit tanaman dengan filter dropdown by disease_class.
+/// Read-only riwayat deteksi penyakit tanaman bergaya dark obsidian + filter disease_class.
 /// Sengaja TIDAK menyediakan fitur upload foto / prediksi baru.
 class DiseaseLogScreen extends StatefulWidget {
   const DiseaseLogScreen({super.key, this.diseaseService});
@@ -95,23 +95,23 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
 
   Color _diseaseBadgeColor(DiseaseResult result) {
     if (result.isHealthy || result.diseaseClass.toLowerCase() == 'healthy') {
-      return const Color(0xFF2E7D32);
+      return const Color(0xFFB8D959); // Lime healthy
     }
     switch (result.diseaseClass) {
       case 'Bacterial':
-        return const Color(0xFFC2185B);
+        return const Color(0xFFE8635A); // Coral red
       case 'Downy_mildew_on_lettuce':
-        return const Color(0xFFC62828);
+        return const Color(0xFFF07167); // Soft crimson
       case 'Powdery_mildew_on_lettuce':
-        return const Color(0xFFE65100);
+        return const Color(0xFFF5B74F); // Warm amber
       case 'Septoria_Blight_on_lettuce':
-        return const Color(0xFF6A1B9A);
+        return const Color(0xFFC58AF9); // Muted violet
       case 'Viral':
-        return const Color(0xFFD84315);
+        return const Color(0xFFFB8C5B); // Deep tangerine
       case 'Wilt_and_leaf_blight_on_lettuce':
-        return const Color(0xFF6D4C41);
+        return const Color(0xFFD99B66); // Ochre brown
       default:
-        return const Color(0xFFD32F2F);
+        return const Color(0xFFE8635A);
     }
   }
 
@@ -120,9 +120,9 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFF141614),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (_) => _DiseaseDetailSheet(
         initialLog: log,
@@ -134,8 +134,10 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(child: CircularProgressIndicator(color: cs.primary));
     }
 
     if (_errorMessage != null && _logs.isEmpty) {
@@ -145,21 +147,29 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade400),
+              Icon(Icons.cloud_off_rounded, size: 52, color: cs.onSurfaceVariant),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Gagal Memuat Log Penyakit',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _loadInitial,
+                style: FilledButton.styleFrom(
+                  backgroundColor: cs.primary,
+                  foregroundColor: cs.onPrimary,
+                ),
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Coba Lagi'),
               ),
@@ -170,29 +180,61 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
     }
 
     return RefreshIndicator(
+      color: cs.primary,
+      backgroundColor: cs.surfaceContainer,
       onRefresh: _loadInitial,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
         children: <Widget>[
+          // Heading bergaya Kalo
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Log Penyakit',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Histori deteksi kesehatan & penyakit daun.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: _loadInitial,
+                tooltip: 'Muat ulang',
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
           if (_latestLog != null) ...<Widget>[
-            _buildLatestHealthBanner(_latestLog!),
+            _buildLatestHealthBanner(_latestLog!, cs),
             const SizedBox(height: 16),
           ],
 
-          // Filter Dropdown by disease_class
-          _buildFilterDropdown(),
-          const SizedBox(height: 14),
+          _buildFilterDropdown(cs),
+          const SizedBox(height: 18),
 
           Row(
             children: <Widget>[
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Riwayat Deteksi Penyakit',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A2421),
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               Text(
@@ -200,17 +242,19 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
+                  color: cs.onSurfaceVariant,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
           if (_isFiltering)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator()),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Center(
+                child: CircularProgressIndicator(color: cs.primary),
+              ),
             )
           else if (_logs.isEmpty)
             Padding(
@@ -218,7 +262,7 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
               child: Center(
                 child: Text(
                   'Tidak ada log penyakit untuk kategori yang dipilih.',
-                  style: TextStyle(color: Colors.grey.shade600),
+                  style: TextStyle(color: cs.onSurfaceVariant),
                 ),
               ),
             )
@@ -245,7 +289,7 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
     );
   }
 
-  Widget _buildLatestHealthBanner(DiseaseLog latest) {
+  Widget _buildLatestHealthBanner(DiseaseLog latest, ColorScheme cs) {
     final result = latest.diseaseResult;
     final color = _diseaseBadgeColor(result);
     final pct = (result.confidence * 100).toStringAsFixed(1);
@@ -255,16 +299,20 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.32)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF1A1D18), Color(0xFF141614)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.34)),
       ),
       child: Row(
         children: <Widget>[
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
+              color: color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
@@ -272,7 +320,7 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
                   ? Icons.health_and_safety_rounded
                   : Icons.warning_amber_rounded,
               color: color,
-              size: 28,
+              size: 26,
             ),
           ),
           const SizedBox(width: 14),
@@ -282,27 +330,27 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
               children: <Widget>[
                 Text(
                   result.isHealthy
-                      ? 'Status Terbaru: Tanaman Sehat'
-                      : 'Status Terbaru: Perlu Perhatian',
+                      ? 'Status Terbaru • Sehat'
+                      : 'Status Terbaru • Perlu Perhatian',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: color,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   result.displayName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1A2421),
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   'Confidence $pct% • $formattedTime',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
               ],
             ),
@@ -312,68 +360,70 @@ class _DiseaseLogScreenState extends State<DiseaseLogScreen> {
     );
   }
 
-  Widget _buildFilterDropdown() {
-    return Card(
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.grey.shade200),
+  Widget _buildFilterDropdown(ColorScheme cs) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cs.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        child: Row(
-          children: <Widget>[
-            const Icon(
-              Icons.filter_list_rounded,
-              size: 20,
-              color: Color(0xFF2E7D32),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _selectedClass,
-                  isExpanded: true,
-                  items: <DropdownMenuItem<String>>[
-                    const DropdownMenuItem<String>(
-                      value: _allFilter,
-                      child: Text('Semua Kelas Penyakit'),
-                    ),
-                    ...DiseaseResult.allClasses.map((cls) {
-                      final isHealthy = cls == 'healthy';
-                      return DropdownMenuItem<String>(
-                        value: cls,
-                        child: Row(
-                          children: <Widget>[
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isHealthy
-                                    ? const Color(0xFF2E7D32)
-                                    : const Color(0xFFD32F2F),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                DiseaseResult.formatClassName(cls),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ],
-                  onChanged: _onFilterChanged,
+      child: Row(
+        children: <Widget>[
+          Icon(
+            Icons.filter_list_rounded,
+            size: 19,
+            color: cs.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: _selectedClass,
+                isExpanded: true,
+                dropdownColor: const Color(0xFF1A1D19),
+                iconEnabledColor: cs.onSurfaceVariant,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurface,
                 ),
+                items: <DropdownMenuItem<String>>[
+                  const DropdownMenuItem<String>(
+                    value: _allFilter,
+                    child: Text('Semua Kelas Penyakit'),
+                  ),
+                  ...DiseaseResult.allClasses.map((cls) {
+                    final isHealthy = cls == 'healthy';
+                    return DropdownMenuItem<String>(
+                      value: cls,
+                      child: Row(
+                        children: <Widget>[
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isHealthy ? cs.primary : cs.error,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              DiseaseResult.formatClassName(cls),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+                onChanged: _onFilterChanged,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -417,6 +467,7 @@ class _DiseaseDetailSheetState extends State<_DiseaseDetailSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final result = _log.diseaseResult;
     final pct = (result.confidence * 100).toStringAsFixed(1);
     final formattedTime =
@@ -424,7 +475,7 @@ class _DiseaseDetailSheetState extends State<_DiseaseDetailSheet> {
     final activeUrl = _showAnnotated ? _log.annotatedImageUrl : _log.imageUrl;
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.82,
+      initialChildSize: 0.84,
       minChildSize: 0.55,
       maxChildSize: 0.95,
       expand: false,
@@ -438,7 +489,7 @@ class _DiseaseDetailSheetState extends State<_DiseaseDetailSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: const Color(0xFF343A33),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -456,13 +507,13 @@ class _DiseaseDetailSheetState extends State<_DiseaseDetailSheet> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: widget.accentColor.withValues(alpha: 0.12),
+                          color: widget.accentColor.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           result.isHealthy ? 'SEHAT' : 'PENYAKIT TERDETEKSI',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: widget.accentColor,
                           ),
@@ -471,10 +522,11 @@ class _DiseaseDetailSheetState extends State<_DiseaseDetailSheet> {
                       const SizedBox(height: 6),
                       Text(
                         result.displayName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1A2421),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                          color: cs.onSurface,
                         ),
                       ),
                     ],
@@ -482,48 +534,94 @@ class _DiseaseDetailSheetState extends State<_DiseaseDetailSheet> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: Icon(Icons.close_rounded, color: cs.onSurfaceVariant),
                 ),
               ],
             ),
             const SizedBox(height: 14),
 
-            // Toggle Annotated vs Raw Image
-            SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<bool>(
-                segments: const <ButtonSegment<bool>>[
-                  ButtonSegment<bool>(
-                    value: true,
-                    icon: Icon(Icons.center_focus_strong_rounded, size: 18),
-                    label: Text('Annotated Image'),
+            // Toggle Annotated vs Raw bergaya capsule Kalo
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF101210),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: cs.outlineVariant),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _showAnnotated = true),
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          color: _showAnnotated
+                              ? cs.primary
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Annotated Image',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: _showAnnotated
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: _showAnnotated
+                                ? cs.onPrimary
+                                : cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  ButtonSegment<bool>(
-                    value: false,
-                    icon: Icon(Icons.image_outlined, size: 18),
-                    label: Text('Raw Image'),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _showAnnotated = false),
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          color: !_showAnnotated
+                              ? cs.primary
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Raw Image',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: !_showAnnotated
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: !_showAnnotated
+                                ? cs.onPrimary
+                                : cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
-                selected: <bool>{_showAnnotated},
-                showSelectedIcon: false,
-                onSelectionChanged: (selection) {
-                  setState(() => _showAnnotated = selection.first);
-                },
               ),
             ),
             const SizedBox(height: 14),
 
-            // Gambar besar (pinch-to-zoom)
             ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               child: InteractiveViewer(
                 minScale: 1,
                 maxScale: 3,
                 child: LogPreviewImage(
                   imageUrl: activeUrl,
                   fallbackTitle: result.displayName,
-                  fallbackSubtitle:
-                      'Confidence $pct% • Log #${_log.id}',
+                  fallbackSubtitle: 'Confidence $pct% • Log #${_log.id}',
                   accentColor: widget.accentColor,
                   icon: result.isHealthy
                       ? Icons.verified_rounded
@@ -531,7 +629,7 @@ class _DiseaseDetailSheetState extends State<_DiseaseDetailSheet> {
                   isAnnotated: _showAnnotated,
                   width: double.infinity,
                   height: 250,
-                  borderRadius: 16,
+                  borderRadius: 18,
                   fit: BoxFit.cover,
                 ),
               ),
@@ -540,29 +638,42 @@ class _DiseaseDetailSheetState extends State<_DiseaseDetailSheet> {
             Text(
               'Cubit (pinch) gambar untuk memperbesar',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 18),
 
-            // Metadata
-            _DetailInfoRow(label: 'ID Log', value: '#${_log.id}'),
-            _DetailInfoRow(
-              label: 'Status Kesehatan',
-              value: result.isHealthy ? 'Sehat (is_healthy: true)' : 'Terindikasi Penyakit',
-            ),
-            _DetailInfoRow(
-              label: 'Disease Class',
-              value: result.diseaseClass,
-            ),
-            _DetailInfoRow(label: 'Confidence', value: '$pct%'),
-            _DetailInfoRow(label: 'Waktu Deteksi', value: formattedTime),
-            _DetailInfoRow(
-              label: 'Annotated URL',
-              value: _log.annotatedImageUrl ?? 'Tidak tersedia',
-            ),
-            _DetailInfoRow(
-              label: 'Raw Image URL',
-              value: _log.imageUrl ?? 'Tidak tersedia',
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF191B18),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: cs.outlineVariant),
+              ),
+              child: Column(
+                children: <Widget>[
+                  _DetailInfoRow(label: 'ID Log', value: '#${_log.id}'),
+                  _DetailInfoRow(
+                    label: 'Status Kesehatan',
+                    value: result.isHealthy
+                        ? 'Sehat (is_healthy: true)'
+                        : 'Terindikasi Penyakit',
+                  ),
+                  _DetailInfoRow(
+                    label: 'Disease Class',
+                    value: result.diseaseClass,
+                  ),
+                  _DetailInfoRow(label: 'Confidence', value: '$pct%'),
+                  _DetailInfoRow(label: 'Waktu Deteksi', value: formattedTime),
+                  _DetailInfoRow(
+                    label: 'Annotated URL',
+                    value: _log.annotatedImageUrl ?? 'Tidak tersedia',
+                  ),
+                  _DetailInfoRow(
+                    label: 'Raw Image URL',
+                    value: _log.imageUrl ?? 'Tidak tersedia',
+                  ),
+                ],
+              ),
             ),
           ],
         );
@@ -579,18 +690,19 @@ class _DetailInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           SizedBox(
-            width: 126,
+            width: 120,
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey.shade600,
+                fontSize: 12,
+                color: cs.onSurfaceVariant,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -598,10 +710,10 @@ class _DetailInfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                fontSize: 13,
+              style: TextStyle(
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1A2421),
+                color: cs.onSurface,
               ),
             ),
           ),

@@ -5,7 +5,7 @@ import '../../models/growth_log.dart';
 import '../../services/growth_service.dart';
 import '../../widgets/log_list_item.dart';
 
-/// Read-only riwayat deteksi fase pertumbuhan tanaman.
+/// Read-only riwayat deteksi fase pertumbuhan tanaman bergaya dark obsidian + lime.
 /// Sengaja TIDAK menyediakan fitur upload foto / prediksi baru.
 class GrowthLogScreen extends StatefulWidget {
   const GrowthLogScreen({super.key, this.growthService});
@@ -60,11 +60,11 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
 
   Color _stageColor(String growthClass) {
     final lower = growthClass.toLowerCase();
-    if (lower.contains('stage 01')) return const Color(0xFF7CB342);
-    if (lower.contains('stage 02')) return const Color(0xFF43A047);
-    if (lower.contains('stage 03')) return const Color(0xFF00897B);
-    if (lower.contains('stage 04')) return const Color(0xFF1B5E20);
-    return const Color(0xFF2E7D32);
+    if (lower.contains('stage 01')) return const Color(0xFF9AC95B);
+    if (lower.contains('stage 02')) return const Color(0xFFB8D959);
+    if (lower.contains('stage 03')) return const Color(0xFFCCE86F);
+    if (lower.contains('stage 04')) return const Color(0xFFF5B74F);
+    return const Color(0xFFB8D959);
   }
 
   String _stageShortBadge(GrowthStage stage) {
@@ -78,9 +78,9 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFF141614),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (_) => _GrowthDetailSheet(
         initialLog: log,
@@ -92,8 +92,10 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(child: CircularProgressIndicator(color: cs.primary));
     }
 
     if (_errorMessage != null && _logs.isEmpty) {
@@ -103,21 +105,29 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade400),
+              Icon(Icons.cloud_off_rounded, size: 52, color: cs.onSurfaceVariant),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Gagal Memuat Log Pertumbuhan',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _loadLogs,
+                style: FilledButton.styleFrom(
+                  backgroundColor: cs.primary,
+                  foregroundColor: cs.onPrimary,
+                ),
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Coba Lagi'),
               ),
@@ -128,24 +138,58 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
     }
 
     return RefreshIndicator(
+      color: cs.primary,
+      backgroundColor: cs.surfaceContainer,
       onRefresh: _loadLogs,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
         children: <Widget>[
+          // Heading gaya Kalo
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Log Pertumbuhan',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Histori fase pertumbuhan tanaman dari database.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: _loadLogs,
+                tooltip: 'Muat ulang',
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
           if (_latestLog != null) ...<Widget>[
-            _buildLatestStageCard(_latestLog!),
-            const SizedBox(height: 18),
+            _buildLatestStageCard(_latestLog!, cs),
+            const SizedBox(height: 20),
           ],
+
           Row(
             children: <Widget>[
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Riwayat Deteksi Pertumbuhan',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A2421),
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               Text(
@@ -153,19 +197,20 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
+                  color: cs.onSurfaceVariant,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
+
           if (_logs.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 40),
               child: Center(
                 child: Text(
                   'Belum ada riwayat pertumbuhan di database.',
-                  style: TextStyle(color: Colors.grey.shade600),
+                  style: TextStyle(color: cs.onSurfaceVariant),
                 ),
               ),
             )
@@ -178,7 +223,7 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
                 badgeColor: color,
                 confidence: log.growthStage.confidence,
                 timestamp: log.timestamp,
-                icon: Icons.eco_rounded,
+                icon: Icons.spa_rounded,
                 thumbnailUrl: log.annotatedImageUrl ?? log.imageUrl,
                 subtitle: 'Log ID #${log.id}',
                 onTap: () => _openDetail(log),
@@ -189,7 +234,7 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
     );
   }
 
-  Widget _buildLatestStageCard(GrowthLog latest) {
+  Widget _buildLatestStageCard(GrowthLog latest, ColorScheme cs) {
     final color = _stageColor(latest.growthStage.growthClass);
     final stageNum = latest.growthStage.stageNumber ?? 1;
     final pct = (latest.growthStage.confidence * 100).toStringAsFixed(1);
@@ -197,33 +242,38 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
         DateFormat('dd MMM yyyy, HH:mm').format(latest.timestamp);
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF1A1D18), Color(0xFF141614)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.32)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.spa_rounded, color: color, size: 22),
+              Icon(Icons.spa_rounded, color: color, size: 18),
               const SizedBox(width: 8),
               Text(
-                'Fase Pertumbuhan Terbaru',
+                'Fase Terbaru',
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant,
                 ),
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
                   'Confidence $pct%',
@@ -236,21 +286,22 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             latest.growthStage.growthClass,
-            style: const TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1A2421),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
+              color: cs.onSurface,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            'Terdeteksi pada $formattedTime • Tap item untuk melihat detail gambar',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            'Terdeteksi $formattedTime • Tap item untuk detail gambar',
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Row(
             children: List<Widget>.generate(4, (index) {
               final active = index + 1 <= stageNum;
@@ -259,7 +310,7 @@ class _GrowthLogScreenState extends State<GrowthLogScreen> {
                   height: 7,
                   margin: EdgeInsets.only(right: index < 3 ? 6 : 0),
                   decoration: BoxDecoration(
-                    color: active ? color : Colors.white.withValues(alpha: 0.7),
+                    color: active ? color : const Color(0xFF282C27),
                     borderRadius: BorderRadius.circular(6),
                   ),
                 ),
@@ -310,13 +361,14 @@ class _GrowthDetailSheetState extends State<_GrowthDetailSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final pct = (_log.growthStage.confidence * 100).toStringAsFixed(1);
     final formattedTime =
         DateFormat('dd MMM yyyy, HH:mm:ss').format(_log.timestamp);
     final activeUrl = _showAnnotated ? _log.annotatedImageUrl : _log.imageUrl;
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.82,
+      initialChildSize: 0.84,
       minChildSize: 0.55,
       maxChildSize: 0.95,
       expand: false,
@@ -330,7 +382,7 @@ class _GrowthDetailSheetState extends State<_GrowthDetailSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: const Color(0xFF343A33),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -346,17 +398,18 @@ class _GrowthDetailSheetState extends State<_GrowthDetailSheet> {
                         'Detail Growth Log #${_log.id}',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           color: widget.accentColor,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         _log.growthStage.growthClass,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1A2421),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                          color: cs.onSurface,
                         ),
                       ),
                     ],
@@ -364,54 +417,34 @@ class _GrowthDetailSheetState extends State<_GrowthDetailSheet> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: Icon(Icons.close_rounded, color: cs.onSurfaceVariant),
                 ),
               ],
             ),
             const SizedBox(height: 14),
 
-            // Toggle Annotated vs Raw Image
-            SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<bool>(
-                segments: const <ButtonSegment<bool>>[
-                  ButtonSegment<bool>(
-                    value: true,
-                    icon: Icon(Icons.center_focus_strong_rounded, size: 18),
-                    label: Text('Annotated Image'),
-                  ),
-                  ButtonSegment<bool>(
-                    value: false,
-                    icon: Icon(Icons.image_outlined, size: 18),
-                    label: Text('Raw Image'),
-                  ),
-                ],
-                selected: <bool>{_showAnnotated},
-                showSelectedIcon: false,
-                onSelectionChanged: (selection) {
-                  setState(() => _showAnnotated = selection.first);
-                },
-              ),
+            // Toggle Annotated vs Raw bergaya capsule Kalo
+            _ImageModeCapsule(
+              showAnnotated: _showAnnotated,
+              onChanged: (v) => setState(() => _showAnnotated = v),
             ),
             const SizedBox(height: 14),
 
-            // Gambar besar (bisa pinch-to-zoom)
             ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               child: InteractiveViewer(
                 minScale: 1,
                 maxScale: 3,
                 child: LogPreviewImage(
                   imageUrl: activeUrl,
                   fallbackTitle: _log.growthStage.growthClass,
-                  fallbackSubtitle:
-                      'Confidence $pct% • Log #${_log.id}',
+                  fallbackSubtitle: 'Confidence $pct% • Log #${_log.id}',
                   accentColor: widget.accentColor,
-                  icon: Icons.eco_rounded,
+                  icon: Icons.spa_rounded,
                   isAnnotated: _showAnnotated,
                   width: double.infinity,
                   height: 250,
-                  borderRadius: 16,
+                  borderRadius: 18,
                   fit: BoxFit.cover,
                 ),
               ),
@@ -420,29 +453,117 @@ class _GrowthDetailSheetState extends State<_GrowthDetailSheet> {
             Text(
               'Cubit (pinch) gambar untuk memperbesar',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 18),
 
-            // Metadata
-            _DetailInfoRow(label: 'ID Log', value: '#${_log.id}'),
-            _DetailInfoRow(
-              label: 'Fase Pertumbuhan',
-              value: _log.growthStage.growthClass,
-            ),
-            _DetailInfoRow(label: 'Confidence', value: '$pct%'),
-            _DetailInfoRow(label: 'Waktu Deteksi', value: formattedTime),
-            _DetailInfoRow(
-              label: 'Annotated URL',
-              value: _log.annotatedImageUrl ?? 'Tidak tersedia',
-            ),
-            _DetailInfoRow(
-              label: 'Raw Image URL',
-              value: _log.imageUrl ?? 'Tidak tersedia',
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF191B18),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: cs.outlineVariant),
+              ),
+              child: Column(
+                children: <Widget>[
+                  _DetailInfoRow(label: 'ID Log', value: '#${_log.id}'),
+                  _DetailInfoRow(
+                    label: 'Fase Pertumbuhan',
+                    value: _log.growthStage.growthClass,
+                  ),
+                  _DetailInfoRow(label: 'Confidence', value: '$pct%'),
+                  _DetailInfoRow(label: 'Waktu Deteksi', value: formattedTime),
+                  _DetailInfoRow(
+                    label: 'Annotated URL',
+                    value: _log.annotatedImageUrl ?? 'Tidak tersedia',
+                  ),
+                  _DetailInfoRow(
+                    label: 'Raw Image URL',
+                    value: _log.imageUrl ?? 'Tidak tersedia',
+                  ),
+                ],
+              ),
             ),
           ],
         );
       },
+    );
+  }
+}
+
+class _ImageModeCapsule extends StatelessWidget {
+  const _ImageModeCapsule({
+    required this.showAnnotated,
+    required this.onChanged,
+  });
+
+  final bool showAnnotated;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFF101210),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(true),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(
+                  color: showAnnotated ? cs.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Annotated Image',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight:
+                        showAnnotated ? FontWeight.w700 : FontWeight.w500,
+                    color:
+                        showAnnotated ? cs.onPrimary : cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(false),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(
+                  color: !showAnnotated ? cs.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Raw Image',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight:
+                        !showAnnotated ? FontWeight.w700 : FontWeight.w500,
+                    color:
+                        !showAnnotated ? cs.onPrimary : cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -455,18 +576,19 @@ class _DetailInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           SizedBox(
-            width: 126,
+            width: 120,
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey.shade600,
+                fontSize: 12,
+                color: cs.onSurfaceVariant,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -474,10 +596,10 @@ class _DetailInfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                fontSize: 13,
+              style: TextStyle(
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1A2421),
+                color: cs.onSurface,
               ),
             ),
           ),

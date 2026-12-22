@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/sensor_data.dart';
-import '../../services/api_config.dart';
 import '../../services/sensor_service.dart';
 import '../../widgets/sensor_card.dart';
 import '../../widgets/sensor_chart.dart';
@@ -85,9 +84,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _isChartLoading = false;
-      });
+      setState(() => _isChartLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Gagal memuat chart: $e')),
       );
@@ -101,234 +98,240 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(child: CircularProgressIndicator(color: cs.primary));
     }
 
     if (_errorMessage != null && _currentSensor == null) {
-      return _buildErrorState();
+      return _buildErrorState(cs);
     }
 
     final sensor = _currentSensor ?? const SensorData();
     final updatedAt = sensor.timestamp != null
-        ? DateFormat('dd MMM yyyy, HH:mm:ss').format(sensor.timestamp!)
+        ? DateFormat('dd MMM yyyy, HH:mm').format(sensor.timestamp!)
         : 'Baru saja';
 
+    final phMeta = _phStatus(sensor.ph, cs);
+    final tdsMeta = _tdsStatus(sensor.tds, cs);
+
     return RefreshIndicator(
+      color: cs.primary,
+      backgroundColor: cs.surfaceContainer,
       onRefresh: _loadAll,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
         children: <Widget>[
-          _buildStatusHeader(updatedAt),
-          const SizedBox(height: 14),
+          // Heading seperti "Your progress / Small steps, big changes."
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Expanded(
-                child: Text(
-                  'Pembacaan Sensor Terkini',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A2421),
-                  ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Sensor Hidroponik',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Update terakhir • $updatedAt',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              TextButton.icon(
+              IconButton(
                 onPressed: _loadAll,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Muat Ulang'),
+                tooltip: 'Muat ulang',
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  color: cs.onSurfaceVariant,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          _buildSensorGrid(sensor),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
+
+          // Capsule Period Switcher (Hari | Minggu | Bulan) gaya "Week | Month | ..."
+          PeriodCapsuleSwitcher(
+            selectedPeriod: _selectedPeriod,
+            onChanged: _onPeriodChanged,
+          ),
+          const SizedBox(height: 16),
+
+          // Hero Chart (Bar gradien lime+amber / Line lime dots + sumbu Y kanan)
           SensorChart(
             data: _summaryData,
             selectedPeriod: _selectedPeriod,
             onPeriodChanged: _onPeriodChanged,
             isLoading: _isChartLoading,
           ),
-        ],
-      ),
-    );
-  }
+          const SizedBox(height: 14),
 
-  Widget _buildStatusHeader(String updatedAt) {
-    final isDummy = ApiConfig.useDummyData;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: <Color>[Color(0xFF1B5E20), Color(0xFF2E7D32)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.sensors_rounded,
-              color: Colors.white,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          // 2 Kartu KPI Unggulan (gaya "Streak" ring + "Daily goal" bar)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(
-                  isDummy
-                      ? 'Monitoring Hidroponik (Mode Dummy)'
-                      : 'Monitoring Hidroponik (Live API)',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                Expanded(
+                  child: SensorRingCard(
+                    title: 'pH Larutan',
+                    value: _formatNum(sensor.ph, decimals: 2),
+                    unit: 'pH',
+                    caption: sensor.phVoltage != null
+                        ? '${phMeta.$1 ?? 'Status'} • ${sensor.phVoltage!.toStringAsFixed(2)} V'
+                        : (phMeta.$1 ?? 'Ideal 5.5–6.8'),
+                    progress: ((sensor.ph ?? 0) / 14.0).clamp(0.0, 1.0),
+                    ringColor: phMeta.$2 ?? cs.secondary,
+                    icon: Icons.science_rounded,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'Update terakhir: $updatedAt',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 12,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SensorGoalCard(
+                    title: 'TDS Nutrisi',
+                    value: _formatNum(sensor.tds, decimals: 0),
+                    unit: 'ppm',
+                    caption: sensor.tdsVoltage != null
+                        ? '${tdsMeta.$1 ?? 'Nutrisi'} • ${sensor.tdsVoltage!.toStringAsFixed(2)} V'
+                        : (tdsMeta.$1 ?? 'Target 600–1000'),
+                    progress: ((sensor.tds ?? 0) / 1200.0).clamp(0.0, 1.0),
+                    accentColor: tdsMeta.$2 ?? cs.primary,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 20),
+
+          // Section "Insights" / Parameter Sensor Lainnya
+          Text(
+            'Parameter Lainnya',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          _buildSecondarySensorGrid(sensor, cs),
         ],
       ),
     );
   }
 
-  Widget _buildSensorGrid(SensorData sensor) {
+  Widget _buildSecondarySensorGrid(SensorData sensor, ColorScheme cs) {
+    final waterStatus = _waterTempStatus(sensor.tempAir, cs);
+    final airStatus = _airTempStatus(sensor.tempUdara, cs);
+    final humStatus = _humidityStatus(sensor.humidity, cs);
+
     final cards = <Widget>[
-      SensorCard(
-        title: 'pH Larutan',
-        value: _formatNum(sensor.ph, decimals: 2),
-        unit: 'pH',
-        icon: Icons.science_rounded,
-        accentColor: const Color(0xFF00897B),
-        subtitle: sensor.phVoltage != null
-            ? 'Tegangan: ${sensor.phVoltage!.toStringAsFixed(2)} V'
-            : 'Ideal 5.5 – 6.8',
-        statusLabel: _phStatus(sensor.ph).$1,
-        statusColor: _phStatus(sensor.ph).$2,
-      ),
-      SensorCard(
-        title: 'TDS Nutrisi',
-        value: _formatNum(sensor.tds, decimals: 0),
-        unit: 'ppm',
-        icon: Icons.water_drop_rounded,
-        accentColor: const Color(0xFF1976D2),
-        subtitle: sensor.tdsVoltage != null
-            ? 'Tegangan: ${sensor.tdsVoltage!.toStringAsFixed(2)} V'
-            : 'Ideal 600 – 1000 ppm',
-        statusLabel: _tdsStatus(sensor.tds).$1,
-        statusColor: _tdsStatus(sensor.tds).$2,
-      ),
       SensorCard(
         title: 'Suhu Air',
         value: _formatNum(sensor.tempAir, decimals: 1),
         unit: '°C',
         icon: Icons.thermostat_rounded,
-        accentColor: const Color(0xFF0288D1),
-        subtitle: 'Ideal 20 – 26 °C',
-        statusLabel: _waterTempStatus(sensor.tempAir).$1,
-        statusColor: _waterTempStatus(sensor.tempAir).$2,
+        accentColor: cs.primary,
+        subtitle: 'Ideal 20–26°C',
+        statusLabel: waterStatus.$1,
+        statusColor: waterStatus.$2,
+        progress: sensor.tempAir != null
+            ? ((sensor.tempAir! - 15) / 25).clamp(0.0, 1.0)
+            : null,
       ),
       SensorCard(
         title: 'Suhu Udara',
         value: _formatNum(sensor.tempUdara, decimals: 1),
         unit: '°C',
         icon: Icons.device_thermostat_rounded,
-        accentColor: const Color(0xFFEF6C00),
-        subtitle: 'Lingkungan greenhouse',
-        statusLabel: _airTempStatus(sensor.tempUdara).$1,
-        statusColor: _airTempStatus(sensor.tempUdara).$2,
+        accentColor: cs.secondary,
+        subtitle: 'Greenhouse',
+        statusLabel: airStatus.$1,
+        statusColor: airStatus.$2,
+        progress: sensor.tempUdara != null
+            ? ((sensor.tempUdara! - 15) / 30).clamp(0.0, 1.0)
+            : null,
       ),
       SensorCard(
         title: 'Kelembapan',
         value: _formatNum(sensor.humidity, decimals: 1),
         unit: '%',
-        icon: Icons.water_rounded,
-        accentColor: const Color(0xFF5E35B1),
-        subtitle: 'Kelembapan udara (RH)',
-        statusLabel: _humidityStatus(sensor.humidity).$1,
-        statusColor: _humidityStatus(sensor.humidity).$2,
+        icon: Icons.water_drop_outlined,
+        accentColor: cs.primary,
+        subtitle: 'RH Udara',
+        statusLabel: humStatus.$1,
+        statusColor: humStatus.$2,
+        progress: sensor.humidity != null
+            ? (sensor.humidity! / 100.0).clamp(0.0, 1.0)
+            : null,
       ),
       SensorCard(
         title: 'Cahaya (LDR)',
         value: sensor.ldr?.toString() ?? '--',
         unit: 'ADC',
-        icon: Icons.wb_sunny_rounded,
-        accentColor: const Color(0xFFF9A825),
-        subtitle: 'Intensitas cahaya',
+        icon: Icons.wb_sunny_outlined,
+        accentColor: cs.secondary,
+        subtitle: 'Intensitas',
         statusLabel: sensor.ldr == null
             ? null
             : (sensor.ldr! >= 1000 ? 'Terang' : 'Redup'),
         statusColor: sensor.ldr == null
             ? null
-            : (sensor.ldr! >= 1000
-                ? const Color(0xFF2E7D32)
-                : const Color(0xFF607D8B)),
+            : (sensor.ldr! >= 1000 ? cs.primary : cs.onSurfaceVariant),
+        progress: sensor.ldr != null
+            ? (sensor.ldr! / 4095.0).clamp(0.0, 1.0)
+            : null,
       ),
       SensorCard(
         title: 'Jarak Air',
         value: _formatNum(sensor.distance, decimals: 1),
         unit: 'cm',
         icon: Icons.straighten_rounded,
-        accentColor: const Color(0xFF3949AB),
-        subtitle: 'Sensor ultrasonik tangki',
+        accentColor: cs.primary,
+        subtitle: 'Ultrasonik',
         statusLabel: sensor.distance == null
             ? null
             : (sensor.distance! <= 20 ? 'Cukup' : 'Rendah'),
         statusColor: sensor.distance == null
             ? null
-            : (sensor.distance! <= 20
-                ? const Color(0xFF2E7D32)
-                : const Color(0xFFD32F2F)),
+            : (sensor.distance! <= 20 ? cs.primary : cs.error),
+        progress: sensor.distance != null
+            ? (1.0 - (sensor.distance! / 30.0)).clamp(0.0, 1.0)
+            : null,
       ),
       SensorCard(
         title: 'Aliran Air',
         value: _formatNum(sensor.flow, decimals: 2),
         unit: 'L/m',
         icon: Icons.waves_rounded,
-        accentColor: const Color(0xFF00ACC1),
-        subtitle: 'Debit sirkulasi pipa',
+        accentColor: cs.primary,
+        subtitle: 'Sirkulasi',
         statusLabel: sensor.flow == null
             ? null
             : (sensor.flow! > 0.5 ? 'Mengalir' : 'Terhenti'),
         statusColor: sensor.flow == null
             ? null
-            : (sensor.flow! > 0.5
-                ? const Color(0xFF2E7D32)
-                : const Color(0xFFD32F2F)),
+            : (sensor.flow! > 0.5 ? cs.primary : cs.error),
+        progress: sensor.flow != null
+            ? (sensor.flow! / 5.0).clamp(0.0, 1.0)
+            : null,
       ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth >= 700 ? 4 : 2;
+        final crossAxisCount = constraints.maxWidth >= 700 ? 3 : 2;
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: cards.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: crossAxisCount == 4 ? 1.15 : 1.18,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: crossAxisCount == 3 ? 1.35 : 1.25,
           ),
           itemBuilder: (_, index) => cards[index],
         );
@@ -336,28 +339,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildErrorState() {
+  Widget _buildErrorState(ColorScheme cs) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade400),
+            Icon(Icons.cloud_off_rounded, size: 52, color: cs.onSurfaceVariant),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Gagal Memuat Data Sensor',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: cs.onSurface,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
               _errorMessage ?? '',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: _loadAll,
+              style: FilledButton.styleFrom(
+                backgroundColor: cs.primary,
+                foregroundColor: cs.onPrimary,
+              ),
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Coba Lagi'),
             ),
@@ -367,38 +378,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  (String?, Color?) _phStatus(double? ph) {
+  (String?, Color?) _phStatus(double? ph, ColorScheme cs) {
     if (ph == null) return (null, null);
-    if (ph < 5.5) return ('Asam', const Color(0xFFE65100));
-    if (ph > 6.8) return ('Basa', const Color(0xFFD32F2F));
-    return ('Optimal', const Color(0xFF2E7D32));
+    if (ph < 5.5) return ('Asam', cs.secondary);
+    if (ph > 6.8) return ('Basa', cs.error);
+    return ('Optimal', cs.primary);
   }
 
-  (String?, Color?) _tdsStatus(double? tds) {
+  (String?, Color?) _tdsStatus(double? tds, ColorScheme cs) {
     if (tds == null) return (null, null);
-    if (tds < 600) return ('Rendah', const Color(0xFFE65100));
-    if (tds > 1100) return ('Tinggi', const Color(0xFFD32F2F));
-    return ('Optimal', const Color(0xFF2E7D32));
+    if (tds < 600) return ('Rendah', cs.secondary);
+    if (tds > 1100) return ('Tinggi', cs.error);
+    return ('Optimal', cs.primary);
   }
 
-  (String?, Color?) _waterTempStatus(double? temp) {
+  (String?, Color?) _waterTempStatus(double? temp, ColorScheme cs) {
     if (temp == null) return (null, null);
-    if (temp > 28) return ('Hangat', const Color(0xFFE65100));
-    if (temp < 18) return ('Dingin', const Color(0xFF1976D2));
-    return ('Optimal', const Color(0xFF2E7D32));
+    if (temp > 28) return ('Hangat', cs.secondary);
+    if (temp < 18) return ('Dingin', cs.secondary);
+    return ('Optimal', cs.primary);
   }
 
-  (String?, Color?) _airTempStatus(double? temp) {
+  (String?, Color?) _airTempStatus(double? temp, ColorScheme cs) {
     if (temp == null) return (null, null);
-    if (temp > 32) return ('Panas', const Color(0xFFD32F2F));
-    if (temp < 20) return ('Sejuk', const Color(0xFF1976D2));
-    return ('Ideal', const Color(0xFF2E7D32));
+    if (temp > 32) return ('Panas', cs.error);
+    if (temp < 20) return ('Sejuk', cs.secondary);
+    return ('Ideal', cs.primary);
   }
 
-  (String?, Color?) _humidityStatus(double? rh) {
+  (String?, Color?) _humidityStatus(double? rh, ColorScheme cs) {
     if (rh == null) return (null, null);
-    if (rh < 50) return ('Kering', const Color(0xFFE65100));
-    if (rh > 85) return ('Lembap', const Color(0xFF1976D2));
-    return ('Optimal', const Color(0xFF2E7D32));
+    if (rh < 50) return ('Kering', cs.secondary);
+    if (rh > 85) return ('Lembap', cs.secondary);
+    return ('Optimal', cs.primary);
   }
 }
